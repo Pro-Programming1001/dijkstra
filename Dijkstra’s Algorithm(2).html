@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dijkstra’s Algorithm</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f8;--surface:#ffffff;--ink:#14232e;--muted:#566873;--line:#cfd9df;
+  --accent:#0b6e75;--pick:#e8a317;--pick-ink:#3d2a00;--done:#d6ecee;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a21;--surface:#17252e;--ink:#e8f0f3;--muted:#9bb0ba;--line:#2c4250;
+  --accent:#4fc3cb;--pick:#f0b429;--pick-ink:#2b1e00;--done:#1d3b42;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a21;--surface:#17252e;--ink:#e8f0f3;--muted:#9bb0ba;--line:#2c4250;--accent:#4fc3cb;--pick:#f0b429;--pick-ink:#2b1e00;--done:#1d3b42;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,Arial,sans-serif;font-size:clamp(17px,1.9vw,32px);line-height:1.5;overflow:hidden}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:4vh 7vw 9vh;max-width:1600px;margin:0 auto;overflow-y:auto}
+.slide.on{display:flex}
+h1,h2{font-family:"Bricolage Grotesque",Georgia,serif;line-height:1.1;margin:0 0 .6em;letter-spacing:-.01em}
+h1{font-size:clamp(34px,6.5vw,76px)}
+h2{font-size:clamp(26px,4vw,46px);border-left:6px solid var(--accent);padding-left:.4em}
+p{margin:.3em 0;max-width:46em}
+ul{margin:.3em 0;padding-left:1.1em;max-width:46em}li{margin:.45em 0}
+.muted{color:var(--muted)}
+code,pre{font-family:"IBM Plex Mono",Consolas,monospace}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.8em 1em;font-size:.82em;line-height:1.55;overflow-x:auto;margin:.6em 0}
+.key{background:var(--done);padding:.1em .4em;border-radius:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.7em 1em}
+table{border-collapse:collapse;width:100%;font-size:.9em;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:.4em .7em;text-align:left}
+th{background:var(--done)}
+td.best{font-weight:500;color:var(--accent)}
+.tw{overflow-x:auto}
+svg{width:100%;height:auto;max-height:52vh;display:block}
+.edge{stroke:var(--line);stroke-width:3}.edge.path{stroke:var(--accent);stroke-width:5}
+.node{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.node.done{fill:var(--done);stroke:var(--accent)}.node.pick{fill:var(--pick);stroke:var(--pick-ink)}
+.nl{font:500 18px "IBM Plex Sans",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.pick-t{fill:var(--pick-ink)}
+.w{font:15px "IBM Plex Mono",monospace;fill:var(--muted);text-anchor:middle}
+.d{font:500 15px "IBM Plex Mono",monospace;fill:var(--accent);text-anchor:middle}
+.ctl{display:flex;gap:.6em;align-items:center;margin-top:.6em;flex-wrap:wrap}
+button{font:inherit;font-size:.8em;background:var(--accent);color:var(--bg);border:0;border-radius:6px;padding:.4em 1em;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:.6em 3vw calc(.6em + env(safe-area-inset-bottom,0px));font-size:.7em;color:var(--muted);background:var(--bg);border-top:1px solid var(--line)}
+.bar button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+html:root:not([data-theme="light"]),html:root{--bg:#ffffff;--surface:#ffffff;--ink:#050b10;--muted:#1f2f3a;--line:#7d909c;--accent:#0a5f66;--done:#d6ecee;--pick:#f2b134;--pick-ink:#2b1e00;color-scheme:light}
+body{font-weight:500}
+h2{display:flex;align-items:center;gap:.45em}
+.ico{width:1.15em;height:1.15em;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
+.ico.big{width:2.6em;height:2.6em;margin-bottom:.4em;display:block}
+.ico.s{width:1.2em;height:1.2em;margin-right:.45em}
+li:has(.ico.s){list-style:none}
+.k{color:#0000ff}.c{color:#af00db}.f{color:#795e26}.v{color:#001080}.n{color:#098658}
+.hero{display:flex;align-items:center;justify-content:center;gap:.6em;flex-wrap:wrap}.hero h1{margin:0}
+.draw{width:clamp(100px,15vw,190px);height:auto;max-height:none}
+</style>
+</head>
+<body>
+
+<section class="slide on" style="align-items:center;text-align:center">
+  
+  <div class="hero"><h1>Dijkstra’s Algorithm</h1><svg class="draw" viewBox="0 0 160 120" role="img" aria-label="Graph with a highlighted shortest path"><line class="edge" x1="20" y1="60" x2="70" y2="100"/><line class="edge" x1="70" y1="20" x2="140" y2="60"/><line class="edge path" x1="20" y1="60" x2="70" y2="20"/><line class="edge path" x1="70" y1="20" x2="70" y2="100"/><line class="edge path" x1="70" y1="100" x2="140" y2="60"/><circle class="node pick" cx="20" cy="60" r="14"/><circle class="node done" cx="70" cy="20" r="14"/><circle class="node done" cx="70" cy="100" r="14"/><circle class="node done" cx="140" cy="60" r="14"/><text class="nl pick-t" style="font-size:14px" x="20" y="60">A</text><text class="nl" style="font-size:14px" x="70" y="20">B</text><text class="nl" style="font-size:14px" x="70" y="100">C</text><text class="nl" style="font-size:14px" x="140" y="60">D</text></svg></div>
+  <p style="font-size:1.25em">Finding the Shortest Path in Weighted Graphs</p>
+  <p>Yaala Wissal · Bouchama Rofaida</p>
+  <p class="muted">Supervised by Dr. Hamar Ain Messaoud</p>
+  <p class="muted">University of Tissemsilt · Master 1, Artificial Intelligence · 2026–2027</p>
+</section>
+
+<section class="slide on" style="align-items:center;text-align:center">
+  <h2>work plan</h2>
+    <p>1 . The problem and the idea</p>
+    <p>2 . The greedy selection</p>
+    <p>3 . The relaxation mechanism</p>
+    <p>4 . Example</p>
+    <p>5 . Time complexity and limits</p>
+    <p>6 . Conclusion</p>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 16.5h.01M11 16.5h.01M8 13V8M16 13V8"/></svg>The problem and the idea</h2>
+  <div class="two">
+    <div>
+      <p>A data packet must travel from one router to the others as fast as possible.</p>
+      <ul>
+        <li><svg class="ico s" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 16.5h.01M11 16.5h.01M8 13V8M16 13V8"/></svg>Routers = <b>vertices</b></li>
+        <li><svg class="ico s" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Links = <b>edges</b></li>
+        <li><svg class="ico s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Latency = <b>weight</b></li>
+      </ul>
+    </div>
+    <div class="box">
+      <p><b>Dijkstra</b> (conceived 1956, published 1959) finds the shortest distance from one source to all other vertices.</p>
+      <p>It is a <b>greedy algorithm</b>: the best local choice at each step, with no backtracking.</p>
+      <p>Condition: <span class="key">all weights ≥ 0</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>1. The greedy selection</h2>
+  <div class="two">
+    <ul>
+      <li>Start: <code>dist[source] = 0</code>, all others <code>∞</code></li>
+      <li><b>Greedy choice:</b> select the unvisited vertex with the smallest distance</li>
+      <li>Mark it visited (distance <b>final</b>) and repeat</li>
+      
+    </ul>
+    <div class="box">
+      <p><b>Why is it correct?</b></p>
+      <p>Any other path to <i>u</i> goes through an unvisited vertex <i>y</i> with dist[<i>y</i>] ≥ dist[<i>u</i>]. Weights are ≥ 0, so it cannot be shorter.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>2. The relaxation mechanism</h2>
+  <div class="two">
+    <div>
+      <p>For each neighbor <code>v</code> of the selected vertex <code>u</code>:</p>
+<pre><span class="c">if</span> <span class="v">dist</span>[<span class="v">u</span>] + <span class="f">weight</span>(<span class="v">u</span>,<span class="v">v</span>) &lt; <span class="v">dist</span>[<span class="v">v</span>]:
+    <span class="v">dist</span>[<span class="v">v</span>] ← <span class="v">dist</span>[<span class="v">u</span>] + <span class="f">weight</span>(<span class="v">u</span>,<span class="v">v</span>)
+    <span class="v">predecessor</span>[<span class="v">v</span>] ← <span class="v">u</span></pre>
+      <p class="muted">The predecessor array rebuilds the shortest path at the end.</p>
+    </div>
+    <div>
+<pre><span class="f">Dijkstra</span>(<span class="v">Graph</span>, <span class="v">Start</span>):
+  <span class="v">dist</span>[<span class="v">v</span>] ← <span class="n">∞</span> <span class="c">for all</span> <span class="v">v</span>
+  <span class="v">dist</span>[<span class="v">Start</span>] ← <span class="n">0</span>
+  <span class="c">while</span> unvisited reachable vertices:
+    <span class="v">u</span> ← <span class="k">vertex of minimum</span> <span class="v">dist</span>
+    <span class="k">mark</span> <span class="v">u</span> <span class="k">visited</span>
+    <span class="c">for each</span> neighbor <span class="v">v</span> <span class="c">of</span> <span class="v">u</span>:
+      <span class="f">relax</span>(<span class="v">u</span>, <span class="v">v</span>)
+  <span class="c">return</span> <span class="v">dist</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Example: shortest path from A to D</h2>
+  <div class="two">
+    <div>
+      <svg id="g" viewBox="0 0 440 260" role="img" aria-label="Directed weighted graph with 4 vertices"></svg>
+      <div class="ctl">
+        <button id="pv">Previous</button><button id="nx">Next iteration</button>
+        <span id="st" class="muted"></span>
+      </div>
+    </div>
+    <div class="tw"><table id="tb"></table></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3. Time complexity and limits</h2>
+  <div class="tw"><table>
+    <tr><th>Structure used to find the minimum</th><th>Complexity</th></tr>
+    <tr><td>Array</td><td class="best">O(V²)</td></tr>
+    <tr><td>Binary heap (priority queue)</td><td class="best">O((V + E) log V)</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Array:</b> V selections, each scanning V distances, so V × V.</li>
+    <li><b>Heap:</b> V selections and at most E updates, each costing log V.</li>
+    <li>The heap suits sparse graphs such as networks; the array suits very dense graphs.</li>
+    <li><b>Negative weights:</b> A→B = 2, A→C = 3, C→B = −2. Dijkstra returns 2 for B, but the real distance is 1. Use Bellman-Ford instead.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2><svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>Conclusion</h2>
+  <ul>
+    <li>Greedy and always correct: the best local choice gives the global optimum when weights are ≥ 0.</li>
+    <li>Unlike the previous topic, the local choice is proved never to harm the optimum.</li>
+    <li>Applications: GPS, networks (OSPF, IS-IS), robotics, games.</li>
+  </ul>
+  
+</section>
+
+<section class="slide" style="align-items:center;text-align:center">
+  <svg class="ico big" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M10 9a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.5M12 14.5h.01"/></svg>
+  <h1 style="font-size:clamp(34px,7vw,84px);margin-bottom:.3em">Thank you</h1>
+  <p style="font-size:1.5em">Any questions?</p>
+</section>
+
+<div class="bar">
+  <button id="bp" aria-label="Previous slide">←</button>
+  <span id="cnt"></span>
+  <button id="bn" aria-label="Next slide">→</button>
+</div>
+
+<script>
+var S=[].slice.call(document.querySelectorAll(".slide")),i=0;
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle("on",k===i)});
+  document.getElementById("cnt").textContent=(i+1)+" / "+S.length;
+  try{history.replaceState(null,"","#s"+(i+1))}catch(e){}}
+document.getElementById("bp").onclick=function(){show(i-1)};
+document.getElementById("bn").onclick=function(){show(i+1)};
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown")show(i+1);
+  if(e.key==="ArrowLeft"||e.key==="PageUp")show(i-1)});
+var h=parseInt((location.hash||"").replace("#s",""),10);show(isNaN(h)?0:h-1);
+
+/* Interactive trace: the report example */
+var N=[["A",60,130,0,-38],["B",200,50,-30,-30],["C",200,210,30,42],["D",380,130,0,-38]];
+var E=[[0,1,2,-10,-6],[0,2,4,-10,18],[1,2,1,14,0],[1,3,7,10,-6],[2,3,3,10,18]];
+var P=[[0,1],[1,2],[2,3]];
+var X="∞";
+var T=[
+ {c:-1,d:[0,X,X,X],v:[]},
+ {c:0,d:[0,2,4,X],v:[0]},
+ {c:1,d:[0,2,3,9],v:[0,1]},
+ {c:2,d:[0,2,3,6],v:[0,1,2]},
+ {c:3,d:[0,2,3,6],v:[0,1,2,3]}];
+var L=T.length-1,k=0,g=document.getElementById("g");
+function isP(a,b){return P.some(function(p){return p[0]===a&&p[1]===b})}
+function draw(){
+  var t=T[k],fin=k===L,
+  s='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker>'+
+    '<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--accent)"/></marker></defs>';
+  E.forEach(function(e){var a=N[e[0]],b=N[e[1]],dx=b[1]-a[1],dy=b[2]-a[2],l=Math.sqrt(dx*dx+dy*dy),
+    x1=a[1]+dx/l*26,y1=a[2]+dy/l*26,x2=b[1]-dx/l*28,y2=b[2]-dy/l*28,p=fin&&isP(e[0],e[1]);
+    s+='<line class="edge'+(p?' path':'')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" marker-end="url(#'+(p?'ap':'ah')+')"/>';
+    s+='<text class="w" x="'+((a[1]+b[1])/2+e[3])+'" y="'+((a[2]+b[2])/2+e[4])+'">'+e[2]+'</text>'});
+  N.forEach(function(n,j){var pk=t.c===j,dn=t.v.indexOf(j)>-1&&!pk;
+    s+='<circle class="node'+(pk?' pick':dn?' done':'')+'" cx="'+n[1]+'" cy="'+n[2]+'" r="24"/>';
+    s+='<text class="nl'+(pk?' pick-t':'')+'" x="'+n[1]+'" y="'+n[2]+'">'+n[0]+'</text>';
+    s+='<text class="d" x="'+(n[1]+n[3])+'" y="'+(n[2]+n[4])+'">'+t.d[j]+'</text>'});
+  g.innerHTML=s;
+  var hh='<tr><th>Iteration</th><th>Chosen</th>'+N.map(function(n){return '<th>'+n[0]+'</th>'}).join("")+'</tr>';
+  for(var r=0;r<=k;r++){var q=T[r],pv=r?T[r-1]:null;
+    hh+='<tr><td>'+(r||"Init")+'</td><td>'+(q.c<0?"–":N[q.c][0]+" ("+q.d[q.c]+")")+'</td>'+
+    q.d.map(function(v,j){return '<td'+(pv&&pv.d[j]!==v?' class="best"':'')+'>'+v+'</td>'}).join("")+'</tr>'}
+  document.getElementById("tb").innerHTML=hh;
+  document.getElementById("st").textContent=fin?"Shortest path A → B → C → D, total distance 2 + 1 + 3 = 6":"";
+  document.getElementById("pv").disabled=k===0;document.getElementById("nx").disabled=k===L}
+document.getElementById("nx").onclick=function(){if(k<L){k++;draw()}};
+document.getElementById("pv").onclick=function(){if(k>0){k--;draw()}};
+draw();
+</script>
+</body>
+</html>
